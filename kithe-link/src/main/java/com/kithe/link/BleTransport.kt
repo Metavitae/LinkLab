@@ -150,7 +150,10 @@ class BleTransport(private val ctx: Context, private val role: Role, private val
         if (!scanning || now - lastScanStart > 20_000) {
             val sc = a.bluetoothLeScanner ?: return
             if (scanning) try { sc.stopScan(scanCb) } catch (_: Exception) {}
-            sc.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCb)
+            // FILTERED scan (only Kithe's beacon): Android hides unfiltered results from apps in the background
+            // (Nov 17, POCO: "Skipping client ... matches=false" while Link Lab was behind the Claude app).
+            val filter = android.bluetooth.le.ScanFilter.Builder().setServiceData(ParcelUuid(SERVICE), ByteArray(0)).build()
+            sc.startScan(listOf(filter), ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCb)
             scanning = true; lastScanStart = now
         }
     }
