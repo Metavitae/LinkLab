@@ -63,6 +63,52 @@ object Lab {
         if (::app.isInitialized) Logbook.text(app, "results.txt", "${Logbook.now()}  ${Build.MODEL}  MARK $marks · $alive · $liveLine")
     }
 
+
+    // ---------------- relay (Nightlife cells): a fight's anchor hands its END RESULT to the MC ----------------
+    @Volatile var relayLine = ""
+    @Volatile private var relayId = 0
+    @Volatile private var relayAck = false
+    @Volatile private var relayVia = ""
+
+    /**
+     * Guest (the fight's anchor phone): the fight ended; send its result to the MC phone until the MC confirms.
+     * cold = this phone was NOT linked to the MC during the fight: start the link now, like a real cell would.
+     * Logs: seconds until the MC was found, until the MC confirmed, on which link, how many sends.
+     */
+    fun result(c: Context, cold: Boolean): String {
+        init(c)
+        if (role != Role.GUEST) return "Send results from the GUEST phone (the fight's anchor)."
+        val id = (SystemClock.elapsedRealtime() and 0x7FFFFFFF).toInt()
+        relayId = id; relayAck = false; relayVia = ""
+        val t0 = SystemClock.elapsedRealtime()
+        if (cold || link == null) start(c)
+        val text = "fight end · anchor ${Build.MODEL} · winner ${Build.MODEL} · places 1-3 · time 02:41.3 · " + "x".repeat(120)
+        val bytes = text.toByteArray()
+        relayLine = "result: looking for the MC phone..."
+        log(null, "RELAY ${if (cold) "COLD" else "WARM"}: fight ended, sending the result to the MC")
+        Thread {
+            var found = -1L; var sends = 0
+            while (!relayAck && SystemClock.elapsedRealtime() - t0 < 120_000) {
+                val host = link?.peers()?.firstOrNull { it.role.equals("HOST", true) && it.via != null }
+                if (host != null) {
+                    if (found < 0) { found = SystemClock.elapsedRealtime() - t0; relayLine = String.format(Locale.US, "result: MC found after %.1f s via %s, sending...", found / 1000.0, host.via!!.code) }
+                    val b = ByteBuffer.allocate(9 + bytes.size).put('X'.code.toByte()).putInt(id).putInt(bytes.size).put(bytes).array()
+                    link?.send(b, to = host.id); sends++
+                }
+                Thread.sleep(400)
+            }
+            val total = SystemClock.elapsedRealtime() - t0
+            val kind = if (cold) "COLD" else "WARM"
+            val out = if (relayAck) String.format(Locale.US, "RELAY %s · MC found %.1f s · MC confirmed %.1f s · via %s · sends %d", kind, found / 1000.0, total / 1000.0, relayVia, sends)
+                      else String.format(Locale.US, "RELAY %s · NOT confirmed in 120 s · MC found %s · sends %d", kind, if (found < 0) "never" else String.format(Locale.US, "%.1f s", found / 1000.0), sends)
+            relayLine = out; lastResult = out; log(null, out)
+            Logbook.text(app, "results.txt", "${Logbook.now()}  ${Build.MODEL}  $out")
+            Logbook.append(app, "relay", "time,phone,kind,found_s,confirmed_s,via,sends,links", listOf(Logbook.now(), Build.MODEL, kind.lowercase(),
+                if (found < 0) "" else found / 1000.0, if (relayAck) total / 1000.0 else "", relayVia, sends, enabled.joinToString(" ") { it.code }))
+        }.apply { isDaemon = true; start() }
+        return "relay ${if (cold) "cold" else "warm"} started"
+    }
+
     fun stop() { running?.future?.cancel(false); running = null; link?.stop(); link = null }
 
     // ---------------- race ----------------
@@ -80,6 +126,7 @@ object Lab {
         var win = 0; var winStart = 0L; var winVia = ""
     }
     private val ins = HashMap<Int, In>()
+    private val gotResults = HashSet<Int>()
 
     /** Host only. [via] null = automatic (best alive link). */
     fun race(hz: Int, secs: Int, size: Int, via: LinkKind?): String {
@@ -149,6 +196,15 @@ object Lab {
                 Logbook.text(app, "results.txt", "${Logbook.now()}  ${Build.MODEL}  GUEST  $text")
                 link?.send(("S" + Build.MODEL + ": " + text).toByteArray(), to = from)
             }
+            'X' -> {                                  // MC: a fight's result arrived; confirm every time (the anchor stops on the first)
+                bb.get(); val id = bb.int; val n = bb.int; val txt = String(p, 9, minOf(n, p.size - 9))
+                val first = synchronized(gotResults) { gotResults.add(id) }
+                if (first) { val who = link?.peers()?.firstOrNull { it.id == from }?.name ?: "?"
+                    lastResult = "MC · result from $who via ${via.code}: ${txt.take(60)}"; log(via, lastResult)
+                    Logbook.text(app, "results.txt", "${Logbook.now()}  ${Build.MODEL}  $lastResult") }
+                link?.send(ByteBuffer.allocate(5).put('Y'.code.toByte()).putInt(id).array(), to = from)
+            }
+            'Y' -> { bb.get(); if (bb.int == relayId && !relayAck) { relayVia = via.code; relayAck = true } }
             'S' -> { val r = running; val s = String(p, 1, p.size - 1); r?.guestReports?.add(s) ?: run { lastResult += "\n$s" }; log(via, "guest report: $s") }
         }
     }

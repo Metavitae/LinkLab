@@ -93,6 +93,10 @@ class MainActivity : ComponentActivity() {
         tests.addView(Hud.row(this,
             Hud.ghost(this, "DROP OWN NETWORK") { Lab.link?.setOwnNetwork(false); Lab.log(LinkKind.ANCHOR, "host dropped its own network (test)") },
             Hud.ghost(this, "BRING IT BACK") { Lab.link?.setOwnNetwork(true); Lab.log(LinkKind.ANCHOR, "host brings its own network back (test)") }, gap = 8), Hud.lp(c = this, top = 8))
+        tests.addView(Hud.lab(this, "Relay · on the GUEST (a fight's anchor)"), Hud.lp(c = this, top = 14))
+        tests.addView(Hud.row(this,
+            Hud.ghost(this, "RESULT · WARM") { resultText.text = Lab.result(this, false) },
+            Hud.ghost(this, "RESULT · COLD") { resultText.text = Lab.result(this, true) }, gap = 8), Hud.lp(c = this, top = 6))
         resultText = Hud.text(this, "", 13f, Hud.ACT)
         tests.addView(resultText, Hud.lp(c = this, top = 10))
         col.addView(tests, Hud.lp(c = this, top = 12))
