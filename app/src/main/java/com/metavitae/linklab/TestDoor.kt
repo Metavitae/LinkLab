@@ -1,0 +1,35 @@
+package com.metavitae.linklab
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import com.kithe.link.LinkKind
+import com.kithe.link.Role
+
+/**
+ * Lets CC run Link Lab from the computer, no hands:
+ *   adb shell am broadcast -n com.metavitae.linklab/.TestDoor -a com.metavitae.linklab.DO --es cmd start --es role host --es links 1,2,3
+ *   ... --es cmd race --es via auto|1|2|3|WD --ei hz 15 --ei secs 30 --ei size 300
+ *   ... --es cmd small | stop | status        (status is written to logs/status.txt and logcat tag LinkLab)
+ */
+class TestDoor : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        Lab.init(c)
+        val out = when (i.getStringExtra("cmd")) {
+            "start" -> {
+                i.getStringExtra("role")?.let { Lab.role = if (it.equals("guest", true)) Role.GUEST else Role.HOST }
+                i.getStringExtra("links")?.let { s -> Lab.enabled = s.split(',').mapNotNull { LinkKind.byCode(it.trim()) }.toMutableSet() }
+                Lab.start(c); "started"
+            }
+            "stop" -> { Lab.stop(); "stopped" }
+            "race" -> Lab.race(i.getIntExtra("hz", 15), i.getIntExtra("secs", 30), i.getIntExtra("size", 300), via(i))
+            "small" -> Lab.race(i.getIntExtra("hz", 1), i.getIntExtra("secs", 30), i.getIntExtra("size", 40), via(i))
+            else -> ""
+        }
+        val st = Lab.status()
+        Logbook.dir(c).resolve("status.txt").writeText("${Logbook.now()}\n$out\n$st")
+        Lab.log(null, "test door: ${i.getStringExtra("cmd")} -> $out")
+        android.util.Log.i("LinkLab", "STATUS\n$st")
+    }
+    private fun via(i: Intent) = i.getStringExtra("via")?.let { if (it.equals("auto", true)) null else LinkKind.byCode(it) }
+}
