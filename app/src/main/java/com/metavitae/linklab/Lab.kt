@@ -25,6 +25,8 @@ object Lab {
     var enabled = mutableSetOf(LinkKind.ANCHOR, LinkKind.VENUE_WIFI, LinkKind.BLUETOOTH)
     val events = ArrayDeque<String>()
     @Volatile var lastResult = ""
+    /** Guest, during a race: a big live line for someone walking with the phone. */
+    @Volatile var liveLine = ""
     @Volatile var running: Run? = null; private set
     private val exec = Executors.newSingleThreadScheduledExecutor { Thread(it, "lab-race").apply { isDaemon = true } }
     private val name get() = Build.MODEL
@@ -66,6 +68,7 @@ object Lab {
     class In(val id: Int) {
         val seen = HashSet<Int>(); var min = Int.MAX_VALUE; var max = 0; var last = 0L; var maxGap = 0L
         val gaps = ArrayList<Long>(); val via = sortedMapOf<String, Int>(); var total = -1; var done = false
+        var win = 0; var winStart = 0L; var winVia = ""
     }
     private val ins = HashMap<Int, In>()
 
@@ -107,6 +110,15 @@ object Lab {
                     st.min = minOf(st.min, seq); st.max = maxOf(st.max, seq)
                     if (st.last > 0) { val g = now - st.last; st.gaps += g; st.maxGap = maxOf(st.maxGap, g) }
                     st.last = now; st.via.merge(via.code, 1) { a, b -> a + b }
+                    st.win++; st.winVia = via.code
+                    if (st.winStart == 0L) st.winStart = now
+                    if (now - st.winStart >= 5000) {      // every 5 s: what arrived, on which link (for walks and distance)
+                        val rate = st.win * 1000.0 / (now - st.winStart)
+                        liveLine = String.format(Locale.US, "receiving %.1f a second via %s", rate, st.winVia)
+                        Logbook.append(app, "race-live", "time,phone,run,per_second,via,max_gap_ms_so_far",
+                            listOf(Logbook.now(), Build.MODEL, id, String.format(Locale.US, "%.1f", rate), st.winVia, st.maxGap))
+                        st.win = 0; st.winStart = now
+                    }
                 }
                 val echo = p.copyOfRange(0, 17).also { it[0] = 'E'.code.toByte() }
                 link?.send(echo, to = from, force = via)

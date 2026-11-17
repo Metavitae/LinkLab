@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
                 "${p.name} (${p.role.lowercase()}) · using ${p.via?.let { "${it.code} ${it.title}" } ?: "NOTHING"} · alive on ${p.alive.joinToString(" ") { it.code }.ifEmpty { "-" }}" }
         }
         if (Lab.lastResult.isNotEmpty()) resultText.text = Lab.lastResult
+        stateText.text = stateText.text.toString() + if (Lab.liveLine.isNotEmpty() && l != null) "\n" + Lab.liveLine.uppercase() else ""
         eventsText.text = synchronized(Lab.events) { Lab.events.joinToString("\n") }
     }
 
