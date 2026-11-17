@@ -98,6 +98,11 @@ class KitheLink(
         }
         if (role == Role.HOST && ticks % 4 == 0L) sendCreds(null)
         val now = SystemClock.elapsedRealtime()
+        // Guest: Wi-Fi Direct joined but the host has been silent on it for 8 s -> its group is gone; rejoin the new one.
+        if (role == Role.GUEST && LinkKind.WIFI_DIRECT in enabled && direct.joined) {
+            val heard = peers.snapshot().filter { it.role == "HOST" }.mapNotNull { it.routes[LinkKind.WIFI_DIRECT]?.lastHeard }.maxOrNull()
+            if (heard != null && now - heard > 8_000) Handler(Looper.getMainLooper()).post { direct.guestForget() }
+        }
         for (c in peers.sweep(now, order)) {
             event(c.new ?: c.old, "${c.peer.name.ifEmpty { "peer" }}: ${c.old?.code ?: "-"} -> ${c.new?.code ?: "lost"}")
             listener.onPeerVia(c.peer.id, c.peer.name, c.old, c.new)
@@ -176,6 +181,13 @@ class KitheLink(
         if (role != Role.HOST || LinkKind.ANCHOR !in enabled) return
         h.post { if (on) anchor.hostStart { staIface() } else anchor.hostStop() }
     }
+
+    /** Host only, for drop tests: switch Wi-Fi Direct's group or Bluetooth off and back on. */
+    fun setDirect(on: Boolean) {
+        if (role != Role.HOST || LinkKind.WIFI_DIRECT !in enabled) return
+        Handler(Looper.getMainLooper()).post { if (on) direct.hostStart() else direct.stop() }
+    }
+    fun setBluetooth(on: Boolean) { val t = transports[LinkKind.BLUETOOTH] ?: return; h.post { if (on) t.start() else t.stop() } }
 
     fun peers(): List<PeerView> {
         val now = SystemClock.elapsedRealtime()

@@ -34,6 +34,7 @@ class AnchorNetwork(private val ctx: Context, private val handler: Handler, priv
 
     // ---------- host ----------
     fun hostStart(staIface: () -> String?) {
+        staProvider = staIface
         if (reservation != null) return
         val wm = ctx.getSystemService(WifiManager::class.java) ?: return set("no Wi-Fi on this phone")
         set("starting its own network")
@@ -68,7 +69,13 @@ class AnchorNetwork(private val ctx: Context, private val handler: Handler, priv
         set("own network switched off")
     }
 
-    fun hostBroadcasts() = hostIface?.let { n -> NetUtil.ifaceBroadcasts { it == n } }.orEmpty()
+    private var staProvider: () -> String? = { null }
+
+    /** Finds the interface late if it was not up yet right after starting (Nov 17: "interface?"). */
+    fun hostBroadcasts(): List<java.net.InetAddress> {
+        if (hostIface == null && reservation != null) hostIface = findApIface(staProvider())?.also { set("own network up: ${cred?.ssid} ($it)") }
+        return hostIface?.let { n -> NetUtil.ifaceBroadcasts { it == n } }.orEmpty()
+    }
 
     // ---------- guest ----------
     /** Asks Android to join the host's network. Asked once per credential, so the guest is not pestered. */

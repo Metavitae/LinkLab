@@ -137,8 +137,8 @@ object Lab {
         val lost = if (exp > 0) 100.0 * (exp - got) / exp else 0.0
         val g = st.gaps.sorted()
         fun pc(q: Double) = if (g.isEmpty()) 0 else g[minOf(g.size - 1, (g.size * q).toInt())]
-        return String.format(Locale.US, "got %d of %d (lost %.1f%%) · gap median %d ms, p95 %d, max %d, over 200 ms %d · via %s",
-            got, exp, lost, pc(0.5), pc(0.95), st.maxGap, g.count { it > 200 }, st.via)
+        return String.format(Locale.US, "got %d of %d (lost %.1f%%) · gap median %d ms, p95 %d, max %d, over 200 ms %d, over 500 ms %d · via %s",
+            got, exp, lost, pc(0.5), pc(0.95), st.maxGap, g.count { it > 200 }, g.count { it > 500 }, st.via)
     }
 
     private fun finishHost(r: Run) {

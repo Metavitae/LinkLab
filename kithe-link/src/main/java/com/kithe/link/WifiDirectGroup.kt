@@ -60,6 +60,14 @@ class WifiDirectGroup(private val ctx: Context, private val onState: (String) ->
 
     fun broadcasts() = NetUtil.ifaceBroadcasts { it.startsWith("p2p") }
 
+    /** Guest: the host's group is gone; forget it so the next CRED (e.g. over Bluetooth) joins the new one. */
+    fun guestForget() {
+        if (!joined && askedFor == null) return
+        ch?.let { c -> try { p2p?.cancelConnect(c, null); p2p?.removeGroup(c, null) } catch (_: Exception) {} }
+        joined = false; askedFor = null
+        set("lost the host's group; waiting for its new one")
+    }
+
     fun stop() {
         ch?.let { c -> try { p2p?.removeGroup(c, null); p2p?.cancelConnect(c, null) } catch (_: Exception) {} }
         cred = null; joined = false; askedFor = null
