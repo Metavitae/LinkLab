@@ -16,6 +16,7 @@ class WifiDirectGroup(private val ctx: Context, private val onState: (String) ->
     private var ch: WifiP2pManager.Channel? = null
     @Volatile var cred: AnchorNetwork.Cred? = null; private set
     @Volatile var joined = false; private set
+    @Volatile var joinedAt = 0L; private set
     private var askedFor: AnchorNetwork.Cred? = null
     @Volatile var state = "off"; private set
     private fun set(s: String) { if (s != state) { state = s; onState(s) } }
@@ -54,7 +55,7 @@ class WifiDirectGroup(private val ctx: Context, private val onState: (String) ->
         val c = channel() ?: return set("no Wi-Fi Direct on this phone")
         val cfg = WifiP2pConfig.Builder().setNetworkName(cr.ssid).setPassphrase(cr.pass).enablePersistentMode(false).build()
         set("joining group ${cr.ssid}")
-        try { p2p!!.connect(c, cfg, al({ joined = true; set("joined group ${cr.ssid}") }, "join")) }
+        try { p2p!!.connect(c, cfg, al({ joined = true; joinedAt = android.os.SystemClock.elapsedRealtime(); set("joined group ${cr.ssid}") }, "join")) }
         catch (e: SecurityException) { set("needs the Nearby devices permission") }
     }
 

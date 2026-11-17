@@ -101,7 +101,8 @@ class KitheLink(
         // Guest: Wi-Fi Direct joined but the host has been silent on it for 8 s -> its group is gone; rejoin the new one.
         if (role == Role.GUEST && LinkKind.WIFI_DIRECT in enabled && direct.joined) {
             val heard = peers.snapshot().filter { it.role == "HOST" }.mapNotNull { it.routes[LinkKind.WIFI_DIRECT]?.lastHeard }.maxOrNull()
-            if (heard != null && now - heard > 8_000) Handler(Looper.getMainLooper()).post { direct.guestForget() }
+            // ...but not in the first 10 s after joining (Nov 17: it forgot a group it had joined 0.4 s before).
+            if (heard != null && now - heard > 8_000 && now - direct.joinedAt > 10_000) Handler(Looper.getMainLooper()).post { direct.guestForget() }
         }
         for (c in peers.sweep(now, order)) {
             event(c.new ?: c.old, "${c.peer.name.ifEmpty { "peer" }}: ${c.old?.code ?: "-"} -> ${c.new?.code ?: "lost"}")
