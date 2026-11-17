@@ -1,0 +1,51 @@
+// COPY of SIX SUNS GP's engine/Physics.java (~/ImpossibleRace @ 6f1bf87, read-only source). Only the package line differs.
+// Used to rebuild a race's track from its number, exactly as SSGP does. Never edit to differ: re-copy when SSGP changes its tracks.
+package com.metavitae.linklab.stage.ssgp;
+
+/** All the feel numbers in one place (board units: the board's side = 1). */
+public final class Physics {
+    private Physics() {}
+    /** The three speed steps (gas and brake taps move between them; the ship keeps its step). */
+    public static final float[] STEP_V = {0.17f, 0.26f, 0.34f};
+    /** Warp, from a pickup only: the fourth level, above step 3. */
+    public static final float WARP_V = 0.46f;
+    public static final float V_MAX = WARP_V;
+    public static final float ACC = 0.38f;        // how fast the ship reaches a higher step
+    public static final float BRAKE = 0.9f;       // how fast it drops to a lower step
+    public static final float LAT_ACC = 0.75f;    // how hard a corner can be taken
+    public static final float LANE_SPEED = 0.60f; // sideways speed of a lane change (was 0.32: felt laggy)
+    /** A steering tap that comes while the ship can't steer (in the air, spinning) waits this long, then is dropped. */
+    public static final float STEER_WAIT = 0.6f;
+    /** Ramps: how far below / above the step's own speed still counts as the right speed. */
+    public static final float RAMP_LOW = 0.025f, RAMP_HIGH = 0.025f;
+    /** A Moon pass is stricter: how far below / above the step's speed still makes the orbit. */
+    public static final float MOON_LOW = 0.02f, MOON_HIGH = 0.04f;
+    /** Nothing lies on the last stretch before a Moon pass (from where a fallen ship is put back to the launch). */
+    public static final float MOON_CLEAN = 0.90f;
+    /** Damage by part (rival races only): how much a fully broken part costs (engine top speed, steering, weapons, shield). */
+    public static final float DMG_EFFECT = 0.30f;
+    /** A ship is out when its four parts add up to this much damage (out of 4). */
+    public static final float DMG_OUT = 2.4f;
+    /** Crossing the start line repairs this share of every part's damage. */
+    public static final float REPAIR = 0.35f;
+    /** How far before a ramp the game starts asking for its step (the RAMP sign). After a fall the ship comes back behind this. */
+    public static final float RAMP_ASK = 0.60f;
+    /** Falling off a ramp: how fast the ship drops (board units/s^2) and how long until it is put back. */
+    public static final float FALL_G = 1.4f, FALL_T = 1.5f;
+
+    public static final float WARP_T = 2.0f;
+    public static final float SHIELD_T = 8f, GRIP_T = 6f, GRIP_X = 1.6f;
+    public static final float SLOW_GHOST_T = 2.5f, SLOW_GHOST_RATE = 0.6f;
+    public static final float SLICK_T = 1.6f, GLUE_T = 1.8f, GLUE_X = 0.55f, ICE_T = 1.2f;
+    public static final float SPIN_T = 1.0f;
+    public static final float GHOST_HIT_DELAY = 1.2f;
+
+    public static final float SHOT_SPEED = 0.30f, SHOT_FRICTION = 0.20f, SHOT_STOP = 0.03f, SHOT_LAT = 0.10f;
+    public static final float ROCKET_SPEED = 0.55f, ROCKET_RANGE = 1.1f;
+    public static final float HIT_DS = 0.024f, HIT_DOFF = 0.033f;
+    public static final int MAX_PLAYER_HAZARDS = 8;
+    /** Meteorites crossing the track: how often one comes, how long it takes to fly across, how far out it starts. */
+    public static final float METEOR_PERIOD = 2.8f, METEOR_CROSS_T = 1.6f, METEOR_START = 0.32f;
+    /** How fast corner skid builds up (lower = more forgiving) and when the warning sounds. */
+    public static final float SKID_RATE = 3.6f, SKID_WARN = 0.45f;
+}

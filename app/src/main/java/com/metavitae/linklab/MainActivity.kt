@@ -33,6 +33,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var resultText: TextView
     private lateinit var eventsText: TextView
     private lateinit var markButton: Button
+    private lateinit var pageButton: Button
+    private lateinit var pageText: TextView
     private var startAfterAsk = false
 
     private fun dp(v: Int) = Hud.dpi(this, v)
@@ -95,6 +97,15 @@ class MainActivity : ComponentActivity() {
         tests.addView(resultText, Hud.lp(c = this, top = 10))
         col.addView(tests, Hud.lp(c = this, top = 12))
 
+        val page = Hud.panel(this)
+        page.addView(Hud.lab(this, "Broadcast page · Nightlife proof"))
+        page.addView(Hud.text(this, "This phone serves ONE web page for every game. Any phone or laptop on the same Wi-Fi opens the link below in a browser. Two fake games, SIX SUNS GP live (read-only), one saved SSGP race, a vote button.", 13f, Hud.DIM), Hud.lp(c = this, top = 6))
+        pageButton = Hud.act(this, "START THE PAGE") { if (Broadcast.stage == null) Broadcast.start(this) else Broadcast.stop(); refresh() }
+        page.addView(pageButton, Hud.lp(c = this, top = 10))
+        pageText = Hud.text(this, "", 13f, Hud.INK).apply { typeface = Hud.mono(this@MainActivity); setTextIsSelectable(true) }
+        page.addView(pageText, Hud.lp(c = this, top = 8))
+        col.addView(page, Hud.lp(c = this, top = 12))
+
         col.addView(Hud.lab(this, "Newest events"), Hud.lp(c = this, top = 16))
         eventsText = Hud.text(this, "", 12f, Hud.DIM).apply { typeface = Hud.mono(this@MainActivity) }
         col.addView(eventsText, Hud.lp(c = this, top = 6))
@@ -153,6 +164,8 @@ class MainActivity : ComponentActivity() {
         }
         if (Lab.lastResult.isNotEmpty()) resultText.text = Lab.lastResult
         stateText.text = stateText.text.toString() + if (Lab.liveLine.isNotEmpty() && l != null) "\n" + Lab.liveLine.uppercase() else ""
+        pageButton.text = if (Broadcast.stage == null) "START THE PAGE" else "STOP THE PAGE"
+        pageText.text = Broadcast.status()
         eventsText.text = synchronized(Lab.events) { Lab.events.joinToString("\n") }
     }
 
