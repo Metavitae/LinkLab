@@ -45,6 +45,9 @@ class KitheLink(
     private val peers = PeerTable()
     @Volatile private var running = false
     private var ticks = 0L
+    /** Low-latency Wi-Fi while linked (Nov 17 outdoors: 0.5-1.9 s pauses when no Wi-Fi network was around,
+     *  likely Android searching for networks). Android honours it only while the app is in front with the screen on. */
+    private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
 
     private val sink = object : TransportSink {
         override fun onFrame(kind: LinkKind, addr: String, bytes: ByteArray, len: Int) {
@@ -76,6 +79,11 @@ class KitheLink(
     fun start() {
         if (running) return
         running = true
+        try {
+            wifiLock = ctx.getSystemService(android.net.wifi.WifiManager::class.java)
+                ?.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "kithe-link")
+                ?.apply { setReferenceCounted(false); acquire() }
+        } catch (_: Exception) {}
         event(null, "start as ${role.name.lowercase()} · links ${enabled.joinToString(" ") { it.code }} · ${Build.MODEL}")
         h.post {
             transports.values.forEach { it.start() }
@@ -210,6 +218,8 @@ class KitheLink(
         val bye = Frame(Frame.BYE, room, myId, ByteArray(0)).encode()
         transports.values.forEach { it.send(null, bye) }
         running = false
+        try { wifiLock?.release() } catch (_: Exception) {}
+        wifiLock = null
         h.postDelayed({
             transports.values.forEach { it.stop() }
             anchor.stop()

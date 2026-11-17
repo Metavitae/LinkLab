@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var peersText: TextView
     private lateinit var resultText: TextView
     private lateinit var eventsText: TextView
+    private lateinit var markButton: Button
     private var startAfterAsk = false
 
     private fun dp(v: Int) = Hud.dpi(this, v)
@@ -67,6 +68,9 @@ class MainActivity : ComponentActivity() {
         btButton = Hud.ghost(this, "TURN ON BLUETOOTH") { turnOnBluetooth() }
         warnBox.addView(warnText); warnBox.addView(btButton, Hud.lp(c = this, top = 8))
         col.addView(warnBox, Hud.lp(c = this, top = 12))
+
+        markButton = Hud.act(this, "MARK · TAP WHEN THE SIGNAL STOPS") { Lab.mark(); markButton.text = "MARKED ${Lab.marks} · TAP AGAIN AT THE NEXT SPOT" }.apply { minHeight = dp(84); textSize = 16f }
+        col.addView(markButton, Hud.lp(c = this, top = 12))
 
         val live = Hud.panel(this)
         stateText = Hud.text(this, "", 14f, Hud.OK, true)

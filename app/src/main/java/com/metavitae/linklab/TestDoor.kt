@@ -24,6 +24,7 @@ class TestDoor : BroadcastReceiver() {
                 Lab.start(c); "started"
             }
             "stop" -> { Lab.stop(); "stopped" }
+            "mark" -> { Lab.mark(); "marked" }
             "anchor-off" -> { Lab.link?.setOwnNetwork(false); "own network off" }
             "anchor-on" -> { Lab.link?.setOwnNetwork(true); "own network on" }
             "wd-off" -> { Lab.link?.setDirect(false); "Wi-Fi Direct group off" }

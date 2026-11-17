@@ -54,6 +54,15 @@ object Lab {
         l.start()
     }
 
+    /** Walk helper: the person taps MARK when the signal stops (or at a spot); the log gets the exact moment. */
+    @Volatile var marks = 0
+    fun mark() {
+        marks++
+        val alive = link?.peers()?.joinToString(" | ") { p -> "${p.name} alive ${p.alive.joinToString(" ") { it.code }.ifEmpty { "none" }}" } ?: "not running"
+        log(null, "MARK $marks · $alive · $liveLine")
+        if (::app.isInitialized) Logbook.text(app, "results.txt", "${Logbook.now()}  ${Build.MODEL}  MARK $marks · $alive · $liveLine")
+    }
+
     fun stop() { running?.future?.cancel(false); running = null; link?.stop(); link = null }
 
     // ---------------- race ----------------
@@ -115,8 +124,9 @@ object Lab {
                     if (now - st.winStart >= 5000) {      // every 5 s: what arrived, on which link (for walks and distance)
                         val rate = st.win * 1000.0 / (now - st.winStart)
                         liveLine = String.format(Locale.US, "receiving %.1f a second via %s", rate, st.winVia)
-                        Logbook.append(app, "race-live", "time,phone,run,per_second,via,max_gap_ms_so_far",
-                            listOf(Logbook.now(), Build.MODEL, id, String.format(Locale.US, "%.1f", rate), st.winVia, st.maxGap))
+                        val alive = link?.peers()?.firstOrNull { it.id == from }?.alive?.joinToString(" ") { it.code } ?: ""
+                        Logbook.append(app, "race-live", "time,phone,run,per_second,via,max_gap_ms_so_far,alive_links",
+                            listOf(Logbook.now(), Build.MODEL, id, String.format(Locale.US, "%.1f", rate), st.winVia, st.maxGap, alive))
                         st.win = 0; st.winStart = now
                     }
                 }
