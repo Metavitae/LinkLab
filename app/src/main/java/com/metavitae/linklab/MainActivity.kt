@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
         } else { Lab.start(this); refresh() }
     }
 
-    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+    override fun onRequestPermissionsResult(code: Int, perms: Array<String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         Lab.log(null, "permissions: " + perms.indices.joinToString { perms[it].substringAfterLast('.') + "=" + (if (res.getOrNull(it) == 0) "yes" else "no") })
         if (startAfterAsk) { startAfterAsk = false; Lab.start(this); refresh() }
