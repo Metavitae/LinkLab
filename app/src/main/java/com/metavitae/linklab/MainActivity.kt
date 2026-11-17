@@ -84,6 +84,9 @@ class MainActivity : ComponentActivity() {
         tests.addView(Hud.row(this, *viaChips.map { it.second }.toTypedArray(), gap = 6), Hud.lp(c = this, top = 6))
         tests.addView(Hud.act(this, "RACE · 15 A SECOND · 30 S") { resultText.text = Lab.race(15, 30, 300, via) }.apply { textSize = 15f }, Hud.lp(c = this, top = 10))
         tests.addView(Hud.ghost(this, "SMALL MESSAGES · 1 A SECOND · 30 S") { resultText.text = Lab.race(1, 30, 40, via) }, Hud.lp(c = this, top = 8))
+        tests.addView(Hud.row(this,
+            Hud.ghost(this, "DROP OWN NETWORK") { Lab.link?.setOwnNetwork(false); Lab.log(LinkKind.ANCHOR, "host dropped its own network (test)") },
+            Hud.ghost(this, "BRING IT BACK") { Lab.link?.setOwnNetwork(true); Lab.log(LinkKind.ANCHOR, "host brings its own network back (test)") }, gap = 8), Hud.lp(c = this, top = 8))
         resultText = Hud.text(this, "", 13f, Hud.ACT)
         tests.addView(resultText, Hud.lp(c = this, top = 10))
         col.addView(tests, Hud.lp(c = this, top = 12))

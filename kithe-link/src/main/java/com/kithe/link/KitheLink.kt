@@ -171,6 +171,12 @@ class KitheLink(
         return n
     }
 
+    /** Host only: drop or bring back its own network (link 1), e.g. to test falling back and climbing back. */
+    fun setOwnNetwork(on: Boolean) {
+        if (role != Role.HOST || LinkKind.ANCHOR !in enabled) return
+        h.post { if (on) anchor.hostStart { staIface() } else anchor.hostStop() }
+    }
+
     fun peers(): List<PeerView> {
         val now = SystemClock.elapsedRealtime()
         return peers.snapshot().map { PeerView(it.id, it.name, it.role, it.via, peers.aliveKinds(it, now)) }

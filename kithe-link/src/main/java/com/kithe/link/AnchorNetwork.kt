@@ -28,6 +28,7 @@ class AnchorNetwork(private val ctx: Context, private val handler: Handler, priv
     private var reservation: WifiManager.LocalOnlyHotspotReservation? = null
     private var request: ConnectivityManager.NetworkCallback? = null
     private var askedFor: Cred? = null
+    private var retried = false
     @Volatile var state = "off"; private set
     private fun set(s: String) { if (s != state) { state = s; onState(s) } }
 
@@ -60,12 +61,20 @@ class AnchorNetwork(private val ctx: Context, private val handler: Handler, priv
             .map { it.name }.firstOrNull { it.startsWith("ap") || it.startsWith("swlan") || it.startsWith("wlan") }
     } catch (_: Exception) { null }
 
+    /** Host: switch its own network off (for fallback tests); [hostStart] brings it back. */
+    fun hostStop() {
+        try { reservation?.close() } catch (_: Exception) {}
+        reservation = null; cred = null; hostIface = null
+        set("own network switched off")
+    }
+
     fun hostBroadcasts() = hostIface?.let { n -> NetUtil.ifaceBroadcasts { it == n } }.orEmpty()
 
     // ---------- guest ----------
     /** Asks Android to join the host's network. Asked once per credential, so the guest is not pestered. */
     fun guestJoin(c: Cred) {
         if (askedFor == c) return
+        if (askedFor != null && askedFor != c) retried = false   // a new host network: fresh start
         askedFor = c
         val cm = NetUtil.cm(ctx) ?: return
         request?.let { try { cm.unregisterNetworkCallback(it) } catch (_: Exception) {} }
@@ -76,12 +85,23 @@ class AnchorNetwork(private val ctx: Context, private val handler: Handler, priv
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).setNetworkSpecifier(spec).build()
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(n: Network) { network = n; set("joined the host's network") }
-            override fun onLost(n: Network) { if (network == n) network = null; set("host's network lost") }
-            override fun onUnavailable() { network = null; set("could not join (declined or out of reach)") }
+            // Let go AT ONCE when the host's network is gone: while an app holds this request, Android keeps the
+            // phone off its normal Wi-Fi (Nov 17: the POCO stayed off home Wi-Fi after the host stopped).
+            override fun onLost(n: Network) { if (network == n) network = null; release(); set("host's network lost; back to normal Wi-Fi") }
+            override fun onUnavailable() { network = null; release(); set("could not join (declined or out of reach)") }
         }
         request = cb
         set("asking Android to join ${c.ssid}")
         try { cm.requestNetwork(req, cb, handler) } catch (e: Exception) { set("join error: ${e.message}") }
+    }
+
+    /** Drops the join request so Android returns the phone to its normal Wi-Fi. A new CRED may ask ONE more time, 60 s later. */
+    private fun release() {
+        request?.let { try { NetUtil.cm(ctx)?.unregisterNetworkCallback(it) } catch (_: Exception) {} }
+        request = null
+        if (retried) return
+        retried = true                                   // one retry per host network, so guests are not pestered
+        handler.postDelayed({ if (request == null) askedFor = null }, 60_000)
     }
 
     /** A fresh try (e.g. the guest tapped Cancel and now wants it). */
@@ -93,7 +113,7 @@ class AnchorNetwork(private val ctx: Context, private val handler: Handler, priv
         try { reservation?.close() } catch (_: Exception) {}
         reservation = null; cred = null; hostIface = null
         request?.let { try { NetUtil.cm(ctx)?.unregisterNetworkCallback(it) } catch (_: Exception) {} }
-        request = null; network = null; askedFor = null
+        request = null; network = null; askedFor = null; retried = false
         set("off")
     }
 

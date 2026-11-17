@@ -10,6 +10,7 @@ import com.kithe.link.Role
  * Lets CC run Link Lab from the computer, no hands:
  *   adb shell am broadcast -n com.metavitae.linklab/.TestDoor -a com.metavitae.linklab.DO --es cmd start --es role host --es links 1,2,3
  *   ... --es cmd race --es via auto|1|2|3|WD --ei hz 15 --ei secs 30 --ei size 300
+ *   ... --es cmd anchor-off | anchor-on      (host: drop / bring back its own network, for fallback tests)
  *   ... --es cmd small | stop | status        (status is written to logs/status.txt and logcat tag LinkLab)
  */
 class TestDoor : BroadcastReceiver() {
@@ -22,6 +23,8 @@ class TestDoor : BroadcastReceiver() {
                 Lab.start(c); "started"
             }
             "stop" -> { Lab.stop(); "stopped" }
+            "anchor-off" -> { Lab.link?.setOwnNetwork(false); "own network off" }
+            "anchor-on" -> { Lab.link?.setOwnNetwork(true); "own network on" }
             "race" -> Lab.race(i.getIntExtra("hz", 15), i.getIntExtra("secs", 30), i.getIntExtra("size", 300), via(i))
             "small" -> Lab.race(i.getIntExtra("hz", 1), i.getIntExtra("secs", 30), i.getIntExtra("size", 40), via(i))
             else -> ""
